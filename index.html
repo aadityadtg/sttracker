@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PrepTrack">
+<title>PrepTrack — CSE Placement Tracker</title>
+<link rel="manifest" href="#" id="manifest-link">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0b14;
+  --surface: #13131f;
+  --surface2: #1a1a2e;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e8f0;
+  --muted: #6b6b8a;
+  --accent: #7c6af5;
+  --accent2: #e85d75;
+  --accent3: #3ecf8e;
+  --accent4: #f0a500;
+  --warn: #ff6b35;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --glow: 0 0 24px rgba(124,106,245,0.25);
+}
+[data-theme="light"] {
+  --bg: #f0f0f8;
+  --surface: #ffffff;
+  --surface2: #e8e8f5;
+  --border: rgba(0,0,0,0.08);
+  --text: #1a1a2e;
+  --muted: #7a7a9a;
+  --glow: 0 0 24px rgba(124,106,245,0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { font-size: 16px; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+/* Noise texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ===== TOP BAR ===== */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11,11,20,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+[data-theme="light"] .topbar { background: rgba(240,240,248,0.85); }
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.logo { font-family: 'Space Mono', monospace; font-weight: 700; font-size: 1rem; color: var(--accent); letter-spacing: -0.5px; }
+.logo span { color: var(--accent2); }
+.streak-badge {
+  background: linear-gradient(135deg, #f0a500, #e85d75);
+  color: #fff; font-size: 0.7rem; font-weight: 700;
+  padding: 3px 8px; border-radius: 20px; font-family: 'Space Mono', monospace;
+}
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text); font-size: 1rem;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.icon-btn:active { transform: scale(0.92); }
+
+/* ===== XP BAR ===== */
+.xp-banner {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+}
+.xp-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.xp-label { font-size: 0.7rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+.xp-val { font-size: 0.7rem; color: var(--accent); font-family: 'Space Mono', monospace; font-weight: 700; }
+.xp-track {
+  height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden;
+}
+.xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+.level-row { display: flex; gap: 12px; margin-top: 8px; }
+.stat-chip {
+  flex: 1; background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 6px 10px; text-align: center;
+}
+.stat-chip .val { font-size: 1rem; font-weight: 800; color: var(--text); font-family: 'Space Mono', monospace; }
+.stat-chip .lbl { font-size: 0.6rem; color: var(--muted); margin-top: 1px; }
+
+/* ===== FILTER TABS ===== */
+.filter-section {
+  padding: 12px 16px 0;
+  position: sticky; top: 57px; z-index: 90;
+  background: var(--bg);
+}
+.filter-scroll {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px;
+  scrollbar-width: none;
+}
+.filter-scroll::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); font-size: 0.72rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  font-family: 'Syne', sans-serif;
+}
+.filter-chip.active {
+  background: var(--accent); border-color: var(--accent);
+  color: #fff; box-shadow: 0 0 12px rgba(124,106,245,0.4);
+}
+.filter-chip:active { transform: scale(0.94); }
+
+/* ===== DAY NAVIGATOR ===== */
+.day-nav {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px 0;
+}
+.day-nav-btn {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); font-size: 1rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.2s;
+}
+.day-nav-btn:active { transform: scale(0.9); }
+.day-label {
+  flex: 1; text-align: center;
+}
+.day-label .week { font-size: 0.65rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+.day-label .date { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+.today-btn {
+  padding: 4px 10px; border-radius: 8px;
+  background: var(--accent); color: #fff;
+  font-size: 0.65rem; font-weight: 700; cursor: pointer;
+  border: none; font-family: 'Space Mono', monospace;
+  transition: all 0.2s;
+}
+.today-btn:active { transform: scale(0.92); }
+
+/* ===== PROGRESS RING ===== */
+.day-progress-wrap {
+  padding: 12px 16px 0;
+  display: flex; gap: 12px; align-items: center;
+}
+.ring-wrap { position: relative; width: 70px; height: 70px; flex-shrink: 0; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--surface2); stroke-width: 6; }
+.ring-fill { fill: none; stroke-width: 6; stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+.ring-text {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.ring-text .pct { font-size: 0.85rem; font-weight: 800; font-family: 'Space Mono', monospace; }
+.ring-text .done { font-size: 0.55rem; color: var(--muted); }
+.day-progress-info { flex: 1; min-width: 0; }
+.day-progress-info h3 { font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-progress-info p { font-size: 0.7rem; color: var(--muted); line-height: 1.4; }
+
+/* ===== TASK LIST ===== */
+.tasks-container { padding: 12px 16px 100px; }
+.category-section { margin-bottom: 18px; }
+.category-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.category-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.category-title { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.category-count {
+  margin-left: auto; font-size: 0.65rem; font-family: 'Space Mono', monospace;
+  color: var(--muted); background: var(--surface); padding: 2px 7px;
+  border-radius: 10px; border: 1px solid var(--border);
+}
+
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex; align-items: flex-start; gap: 10px;
+  transition: all 0.25s; cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.task-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; border-radius: 3px 0 0 3px;
+  background: var(--cat-color, var(--accent));
+}
+.task-card:active { transform: scale(0.98); }
+.task-card.done {
+  opacity: 0.5;
+}
+.task-card.done .task-title { text-decoration: line-through; }
+.task-card.crossed {
+  opacity: 0.35; background: rgba(232,93,117,0.05);
+  border-color: rgba(232,93,117,0.2);
+}
+.task-card.crossed .task-title { text-decoration: line-through; color: var(--accent2); }
+
+.task-check-area {
+  display: flex; flex-direction: column; gap: 4px; align-items: center;
+  flex-shrink: 0; padding-top: 1px;
+}
+.check-btn {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; font-size: 0.7rem;
+  color: transparent;
+}
+.check-btn.tick {
+  background: var(--accent3); border-color: var(--accent3); color: #fff;
+}
+.check-btn.cross {
+  background: var(--accent2); border-color: var(--accent2); color: #fff;
+}
+.cross-btn {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; font-size: 0.7rem;
+  color: var(--muted);
+}
+.cross-btn:hover, .cross-btn.active { border-color: var(--accent2); color: var(--accent2); }
+
+.task-body { flex: 1; min-width: 0; }
+.task-title { font-size: 0.85rem; font-weight: 600; line-height: 1.35; margin-bottom: 4px; word-break: break-word; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.task-tag {
+  font-size: 0.6rem; padding: 2px 7px; border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface2); color: var(--muted);
+}
+.task-xp { font-size: 0.6rem; color: var(--accent4); font-family: 'Space Mono', monospace; font-weight: 700; }
+.task-time { font-size: 0.6rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+/* ===== MILESTONE CARD ===== */
+.milestone-card {
+  background: linear-gradient(135deg, rgba(124,106,245,0.12), rgba(232,93,117,0.08));
+  border: 1px solid rgba(124,106,245,0.3);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 18px;
+  position: relative; overflow: hidden;
+}
+.milestone-card::after {
+  content: '🎯';
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  font-size: 2rem; opacity: 0.15;
+}
+.milestone-label {
+  font-size: 0.6rem; color: var(--accent); font-family: 'Space Mono', monospace;
+  font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;
+}
+.milestone-title { font-size: 0.9rem; font-weight: 800; margin-bottom: 8px; padding-right: 40px; }
+.milestone-prog-track {
+  height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-bottom: 6px;
+}
+.milestone-prog-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.6s ease;
+}
+.milestone-footer { display: flex; align-items: center; justify-content: space-between; }
+.milestone-stat { font-size: 0.65rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+.milestone-pct { font-size: 0.65rem; color: var(--accent); font-family: 'Space Mono', monospace; font-weight: 700; }
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(11,11,20,0.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+}
+[data-theme="light"] .bottom-nav { background: rgba(240,240,248,0.92); }
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 3px; cursor: pointer; padding: 4px 0;
+  transition: all 0.2s; color: var(--muted); font-size: 0.58rem;
+  font-weight: 600;
+}
+.nav-item.active { color: var(--accent); }
+.nav-item .nav-icon { font-size: 1.2rem; line-height: 1; }
+.nav-item:active { transform: scale(0.88); }
+
+/* ===== SCREENS ===== */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ===== MILESTONE SCREEN ===== */
+.milestones-list { padding: 12px 16px 100px; }
+.phase-block {
+  margin-bottom: 24px;
+}
+.phase-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+}
+.phase-num {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 800; color: #fff; flex-shrink: 0;
+}
+.phase-info { flex: 1; min-width: 0; }
+.phase-name { font-size: 0.85rem; font-weight: 800; }
+.phase-dur { font-size: 0.65rem; color: var(--muted); font-family: 'Space Mono', monospace; }
+.phase-pct { font-size: 0.7rem; font-weight: 700; color: var(--accent); font-family: 'Space Mono', monospace; }
+.milestone-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; transition: all 0.2s;
+}
+.milestone-item:active { transform: scale(0.98); }
+.milestone-check {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; transition: all 0.2s;
+}
+.milestone-check.done { background: var(--accent3); border-color: var(--accent3); color: #fff; }
+.milestone-text { font-size: 0.78rem; font-weight: 600; flex: 1; min-width: 0; word-break: break-word; }
+.milestone-item.done .milestone-text { text-decoration: line-through; color: var(--muted); }
+
+/* ===== STATS SCREEN ===== */
+.stats-page { padding: 12px 16px 100px; }
+.stats-heading { font-size: 1.1rem; font-weight: 800; margin-bottom: 16px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.stat-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px; text-align: center;
+}
+.stat-box .big { font-size: 1.6rem; font-weight: 800; font-family: 'Space Mono', monospace; }
+.stat-box .lbl { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+.heatmap-section { margin-bottom: 18px; }
+.heatmap-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.heatmap-cell {
+  aspect-ratio: 1; border-radius: 4px; background: var(--surface2);
+  transition: all 0.2s; cursor: default;
+}
+.heatmap-cell.l1 { background: rgba(124,106,245,0.3); }
+.heatmap-cell.l2 { background: rgba(124,106,245,0.6); }
+.heatmap-cell.l3 { background: rgba(124,106,245,0.9); }
+.cat-bars { }
+.cat-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cat-bar-label { font-size: 0.7rem; width: 70px; flex-shrink: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.cat-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.cat-bar-val { font-size: 0.65rem; font-family: 'Space Mono', monospace; color: var(--muted); width: 30px; text-align: right; flex-shrink: 0; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 24px; padding: 8px 18px;
+  font-size: 0.78rem; font-weight: 600;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999;
+  white-space: nowrap; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== CONFETTI ===== */
+.confetti-piece {
+  position: fixed; width: 8px; height: 8px; border-radius: 2px;
+  pointer-events: none; z-index: 9999;
+  animation: confetti-fall 1.2s ease-out forwards;
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ===== PULSE ANIM ===== */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(124,106,245,0.4); }
+  70% { box-shadow: 0 0 0 12px rgba(124,106,245,0); }
+  100% { box-shadow: 0 0 0 0 rgba(124,106,245,0); }
+}
+.pulse { animation: pulse-ring 1s ease-out; }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 40px 20px; color: var(--muted);
+}
+.empty-state .emoji { font-size: 2.5rem; margin-bottom: 10px; }
+.empty-state p { font-size: 0.82rem; line-height: 1.5; }
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">Prep<span>Track</span></div>
+    <div class="streak-badge" id="streak-badge">🔥 0 day</div>
+  </div>
+  <div class="topbar-right">
+    <div class="icon-btn" onclick="toggleTheme()" title="Toggle theme">🌓</div>
+  </div>
+</div>
+
+<!-- XP BAR -->
+<div class="xp-banner">
+  <div class="xp-row">
+    <span class="xp-label" id="level-label">LVL 1 — Beginner</span>
+    <span class="xp-val" id="xp-val">0 / 500 XP</span>
+  </div>
+  <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  <div class="level-row">
+    <div class="stat-chip"><div class="val" id="stat-done">0</div><div class="lbl">Done Today</div></div>
+    <div class="stat-chip"><div class="val" id="stat-streak">0</div><div class="lbl">Day Streak</div></div>
+    <div class="stat-chip"><div class="val" id="stat-total">0</div><div class="lbl">Total Done</div></div>
+    <div class="stat-chip"><div class="val" id="stat-lc">0</div><div class="lbl">LeetCode</div></div>
+  </div>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="screen active" id="screen-home">
+  <!-- Filter Chips -->
+  <div class="filter-section">
+    <div class="filter-scroll" id="filter-row">
+      <div class="filter-chip active" data-filter="all" onclick="setFilter(this,'all')">All</div>
+      <div class="filter-chip" data-filter="DSA" onclick="setFilter(this,'DSA')">📊 DSA</div>
+      <div class="filter-chip" data-filter="CS" onclick="setFilter(this,'CS')">🖥 CS Core</div>
+      <div class="filter-chip" data-filter="SQL" onclick="setFilter(this,'SQL')">🗄 SQL</div>
+      <div class="filter-chip" data-filter="WebDev" onclick="setFilter(this,'WebDev')">🌐 WebDev</div>
+      <div class="filter-chip" data-filter="Aptitude" onclick="setFilter(this,'Aptitude')">🧮 Aptitude</div>
+      <div class="filter-chip" data-filter="Communication" onclick="setFilter(this,'Communication')">🗣 Comm</div>
+      <div class="filter-chip" data-filter="Project" onclick="setFilter(this,'Project')">🛠 Project</div>
+    </div>
+  </div>
+
+  <!-- Day Navigator -->
+  <div class="day-nav">
+    <div class="day-nav-btn" onclick="changeDay(-1)">‹</div>
+    <div class="day-label">
+      <div class="week" id="week-label">WEEK 1 — PHASE 1</div>
+      <div class="date" id="day-label-text">Day 1</div>
+    </div>
+    <div class="today-btn" onclick="goToday()">TODAY</div>
+    <div class="day-nav-btn" onclick="changeDay(1)">›</div>
+  </div>
+
+  <!-- Day Progress Ring -->
+  <div class="day-progress-wrap">
+    <div class="ring-wrap">
+      <svg width="70" height="70" viewBox="0 0 70 70">
+        <circle class="ring-bg" cx="35" cy="35" r="28"/>
+        <circle class="ring-fill" id="ring-fill" cx="35" cy="35" r="28"
+          stroke="url(#rg)" stroke-dasharray="176" stroke-dashoffset="176"/>
+        <defs>
+          <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#7c6af5"/>
+            <stop offset="100%" stop-color="#e85d75"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="ring-text">
+        <div class="pct" id="ring-pct">0%</div>
+        <div class="done" id="ring-done">0/0</div>
+      </div>
+    </div>
+    <div class="day-progress-info">
+      <h3 id="day-phase-name">Phase 1 — Foundation</h3>
+      <p id="day-tip">Start strong! DSA + DBMS basics today. Remember: 15 min solo attempt before YouTube.</p>
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="tasks-container" id="tasks-container">
+    <div class="empty-state"><div class="emoji">📭</div><p>Loading your tasks...</p></div>
+  </div>
+</div>
+
+<!-- MILESTONES SCREEN -->
+<div class="screen" id="screen-milestones">
+  <div class="milestones-list" id="milestones-list"></div>
+</div>
+
+<!-- STATS SCREEN -->
+<div class="screen" id="screen-stats">
+  <div class="stats-page">
+    <div class="stats-heading">📈 Your Stats</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="big" id="s-total" style="color:var(--accent)">0</div><div class="lbl">Tasks Completed</div></div>
+      <div class="stat-box"><div class="big" id="s-streak" style="color:var(--accent4)">0</div><div class="lbl">Day Streak 🔥</div></div>
+      <div class="stat-box"><div class="big" id="s-xp" style="color:var(--accent2)">0</div><div class="lbl">Total XP</div></div>
+      <div class="stat-box"><div class="big" id="s-lc" style="color:var(--accent3)">0</div><div class="lbl">LeetCode Qs</div></div>
+    </div>
+    <div class="heatmap-section">
+      <div class="heatmap-title">28-Day Activity</div>
+      <div class="heatmap-grid" id="heatmap-grid"></div>
+    </div>
+    <div class="heatmap-title" style="margin-bottom:10px">Category Breakdown</div>
+    <div class="cat-bars" id="cat-bars"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-home" onclick="showScreen('home')">
+    <div class="nav-icon">📋</div>Today
+  </div>
+  <div class="nav-item" id="nav-milestones" onclick="showScreen('milestones')">
+    <div class="nav-icon">🎯</div>Milestones
+  </div>
+  <div class="nav-item" id="nav-stats" onclick="showScreen('stats')">
+    <div class="nav-icon">📊</div>Stats
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CATEGORIES = {
+  DSA:          { label: 'DSA', color: '#7c6af5' },
+  CS:           { label: 'CS Core', color: '#3ecf8e' },
+  SQL:          { label: 'SQL', color: '#f0a500' },
+  WebDev:       { label: 'Web Dev', color: '#38bdf8' },
+  Aptitude:     { label: 'Aptitude', color: '#e85d75' },
+  Communication:{ label: 'Communication', color: '#a78bfa' },
+  Project:      { label: 'Project', color: '#fb923c' },
+};
+
+// Phase → Week → Day tasks
+const PLAN = {
+  phases: [
+    {
+      id: 1, name: "Foundation Fix", duration: "Month 1 — Weeks 1-4",
+      weeks: [
+        {
+          id: 1, name: "Week 1", tip: "Prefix sum, sliding window, Hashing basics. Do 2 SQL queries daily on HackerRank.",
+          days: [
+            { id:1, label:"Mon W1", tasks:[
+              {cat:'DSA',title:'Two Sum — HashMap approach',xp:15,time:'30m'},
+              {cat:'DSA',title:'Best Time to Buy & Sell Stock',xp:15,time:'25m'},
+              {cat:'SQL',title:'SELECT + WHERE + ORDER BY — HackerRank 5 Qs',xp:10,time:'30m'},
+              {cat:'CS',title:'DBMS — ER Diagram concept + draw one for College DB',xp:12,time:'40m'},
+              {cat:'Aptitude',title:'Number System — LCM/HCF — IndiaBix 15 Qs',xp:10,time:'30m'},
+              {cat:'Communication',title:'Record 2-min "About my day" in English — play back',xp:8,time:'15m'},
+            ]},
+            { id:2, label:"Tue W1", tasks:[
+              {cat:'DSA',title:'Maximum Subarray — Kadane\'s Algorithm',xp:15,time:'30m'},
+              {cat:'DSA',title:'Move Zeroes in-place',xp:10,time:'20m'},
+              {cat:'SQL',title:'GROUP BY + HAVING — 5 practice queries',xp:10,time:'30m'},
+              {cat:'CS',title:'DBMS — Normalization 1NF, 2NF, 3NF with examples',xp:15,time:'45m'},
+              {cat:'Aptitude',title:'Percentage problems — IndiaBix 15 Qs',xp:10,time:'30m'},
+              {cat:'WebDev',title:'Node.js setup — npm init, modules, fs module basics',xp:12,time:'45m'},
+            ]},
+            { id:3, label:"Wed W1", tasks:[
+              {cat:'DSA',title:'Rotate Array — 3 methods (brute, reverse, cyclic)',xp:15,time:'35m'},
+              {cat:'DSA',title:'Valid Anagram — frequency map',xp:12,time:'25m'},
+              {cat:'SQL',title:'INNER JOIN + LEFT JOIN — 5 queries',xp:10,time:'30m'},
+              {cat:'CS',title:'DBMS — Primary Key, Foreign Key, Candidate Key',xp:12,time:'30m'},
+              {cat:'Aptitude',title:'Profit & Loss — IndiaBix 15 Qs',xp:10,time:'30m'},
+              {cat:'Communication',title:'Read 1 BBC Tech article — note 5 new words',xp:6,time:'15m'},
+            ]},
+            { id:4, label:"Thu W1", tasks:[
+              {cat:'DSA',title:'Longest Common Prefix — string problem',xp:12,time:'25m'},
+              {cat:'DSA',title:'Reverse Words in a String',xp:12,time:'25m'},
+              {cat:'SQL',title:'RIGHT JOIN + Self Join concept — 3 queries',xp:10,time:'30m'},
+              {cat:'CS',title:'DBMS — Functional Dependencies + Armstrong Axioms',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Time & Work problems — 15 Qs',xp:10,time:'30m'},
+              {cat:'WebDev',title:'Node.js — basic HTTP server (no Express yet)',xp:12,time:'40m'},
+            ]},
+            { id:5, label:"Fri W1", tasks:[
+              {cat:'DSA',title:'Check Palindrome — multiple approaches',xp:10,time:'20m'},
+              {cat:'DSA',title:'Roman to Integer',xp:12,time:'25m'},
+              {cat:'SQL',title:'LeetCode SQL Easy — 5 problems',xp:12,time:'35m'},
+              {cat:'CS',title:'DBMS — Revision: ER + Keys + Normalization (Feynman method)',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Time Speed Distance — IndiaBix 15 Qs',xp:10,time:'30m'},
+              {cat:'Communication',title:'Practice "Tell me about yourself" — record it',xp:10,time:'20m'},
+            ]},
+            { id:6, label:"Sat W1", tasks:[
+              {cat:'DSA',title:'Re-solve 3 DSA Qs from this week WITHOUT help (timed)',xp:20,time:'60m'},
+              {cat:'CS',title:'DBMS — explain Normalization to camera (Feynman)',xp:15,time:'30m'},
+              {cat:'SQL',title:'Write 5 queries from scratch — no hints',xp:12,time:'35m'},
+              {cat:'Aptitude',title:'Mixed mock — 30 Qs (IndiaBix)',xp:15,time:'40m'},
+              {cat:'Communication',title:'Watch 1 mock HR interview on YouTube — note phrases',xp:8,time:'20m'},
+            ]},
+            { id:7, label:"Sun W1 🔁", tasks:[
+              {cat:'DSA',title:'Sunday Mock: 3 timed DSA Qs (20min each, no help)',xp:25,time:'60m'},
+              {cat:'CS',title:'Revise all DBMS notes from Week 1',xp:12,time:'30m'},
+              {cat:'Aptitude',title:'Full aptitude mock test — track score',xp:15,time:'45m'},
+              {cat:'Communication',title:'Write Week 2 plan — what to improve',xp:5,time:'15m'},
+            ]},
+          ]
+        },
+        {
+          id: 2, name: "Week 2", tip: "Hashing + Sorting. DBMS Transactions. Practice SQL Medium.",
+          days: [
+            { id:8, label:"Mon W2", tasks:[
+              {cat:'DSA',title:'Two Sum using HashMap (optimized O(n))',xp:15,time:'25m'},
+              {cat:'DSA',title:'Longest Substring Without Repeating Chars',xp:18,time:'35m'},
+              {cat:'SQL',title:'Subqueries — WHERE + IN + EXISTS',xp:12,time:'35m'},
+              {cat:'CS',title:'DBMS — ACID properties with real examples',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Ratio & Proportion — 15 Qs',xp:10,time:'30m'},
+            ]},
+            { id:9, label:"Tue W2", tasks:[
+              {cat:'DSA',title:'Group Anagrams — HashMap + sort key',xp:18,time:'35m'},
+              {cat:'DSA',title:'Bubble Sort + Selection Sort — code from memory',xp:12,time:'30m'},
+              {cat:'SQL',title:'DISTINCT, LIMIT OFFSET — 5 queries',xp:10,time:'25m'},
+              {cat:'CS',title:'DBMS — Transactions, Concurrency Control, Serializability',xp:15,time:'45m'},
+              {cat:'Aptitude',title:'Averages & Mixtures — 15 Qs',xp:10,time:'30m'},
+              {cat:'WebDev',title:'Node.js Express — setup, first route, GET/POST',xp:15,time:'45m'},
+            ]},
+            { id:10, label:"Wed W2", tasks:[
+              {cat:'DSA',title:'Subarray Sum Equals K — prefix sum + HashMap',xp:20,time:'40m'},
+              {cat:'DSA',title:'Merge Sort — code + trace through',xp:15,time:'35m'},
+              {cat:'SQL',title:'Aggregate functions — COUNT, SUM, AVG, MAX, MIN',xp:10,time:'25m'},
+              {cat:'CS',title:'DBMS — Deadlock detection, prevention, Banker\'s Algorithm intro',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Permutation & Combination basics — 15 Qs',xp:12,time:'35m'},
+            ]},
+            { id:11, label:"Thu W2", tasks:[
+              {cat:'DSA',title:'Sort Colors (Dutch National Flag algo)',xp:18,time:'30m'},
+              {cat:'DSA',title:'Merge Intervals',xp:20,time:'35m'},
+              {cat:'SQL',title:'LeetCode SQL Easy — 10 problems',xp:15,time:'45m'},
+              {cat:'CS',title:'DBMS — Indexing: B-Tree, Hash Index concepts',xp:12,time:'35m'},
+              {cat:'Aptitude',title:'Series completion + Number series — 15 Qs',xp:10,time:'30m'},
+              {cat:'WebDev',title:'Express — middleware, body-parser, error handling',xp:15,time:'40m'},
+            ]},
+            { id:12, label:"Fri W2", tasks:[
+              {cat:'DSA',title:'Kth Largest Element — QuickSelect approach',xp:20,time:'35m'},
+              {cat:'DSA',title:'First Non-Repeating Character',xp:12,time:'20m'},
+              {cat:'SQL',title:'LeetCode SQL Medium — 5 problems',xp:15,time:'40m'},
+              {cat:'CS',title:'DBMS full revision — 20 most asked interview Qs (GFG)',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'Coding-Decoding + Blood Relations — 15 Qs',xp:10,time:'30m'},
+              {cat:'Communication',title:'Practice 3 HR Qs: Strength, Weakness, Why this company',xp:10,time:'20m'},
+            ]},
+            { id:13, label:"Sat W2", tasks:[
+              {cat:'DSA',title:'Re-solve 3 weak Qs from Week 2 timed',xp:20,time:'60m'},
+              {cat:'SQL',title:'Write 5 queries from scratch — no reference',xp:15,time:'35m'},
+              {cat:'Aptitude',title:'TCS NQT mock: Verbal + Aptitude section (PrepInsta)',xp:18,time:'50m'},
+              {cat:'Communication',title:'Record mock answer: "Where do you see yourself in 5 years?"',xp:8,time:'15m'},
+            ]},
+            { id:14, label:"Sun W2 🔁", tasks:[
+              {cat:'DSA',title:'Mock: 5 Qs timed — arrays, strings, hashing mix',xp:25,time:'60m'},
+              {cat:'CS',title:'Revise DBMS Week 2 notes + 3 ACID questions aloud',xp:12,time:'30m'},
+              {cat:'Aptitude',title:'Full mock — 40 Qs mixed (IndiaBix)',xp:15,time:'45m'},
+              {cat:'WebDev',title:'Express REST API — complete GET/POST/PUT/DELETE routes',xp:18,time:'45m'},
+            ]},
+          ]
+        },
+        {
+          id: 3, name: "Week 3", tip: "Linked List + Stack. OS starts. Begin Project 1!",
+          days: [
+            { id:15, label:"Mon W3", tasks:[
+              {cat:'DSA',title:'Reverse Linked List — iterative + recursive',xp:18,time:'35m'},
+              {cat:'DSA',title:'Middle of Linked List — slow/fast pointer',xp:15,time:'25m'},
+              {cat:'SQL',title:'CASE WHEN — 5 queries',xp:12,time:'30m'},
+              {cat:'CS',title:'OS — Process vs Thread, PCB, Context Switching',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Direction Sense — 15 Qs',xp:10,time:'25m'},
+              {cat:'Project',title:'Project 1 Start: Init Node+Express+MongoDB repo on GitHub',xp:15,time:'30m'},
+            ]},
+            { id:16, label:"Tue W3", tasks:[
+              {cat:'DSA',title:'Detect Cycle in Linked List — Floyd\'s algorithm',xp:20,time:'35m'},
+              {cat:'DSA',title:'Valid Parentheses — stack approach',xp:15,time:'25m'},
+              {cat:'SQL',title:'UNION vs UNION ALL — 3 examples',xp:10,time:'25m'},
+              {cat:'CS',title:'OS — CPU Scheduling: FCFS, SJF, Round Robin with examples',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'Syllogisms — 15 Qs',xp:10,time:'30m'},
+              {cat:'WebDev',title:'MongoDB + Mongoose — connect DB, define Schema',xp:15,time:'40m'},
+            ]},
+            { id:17, label:"Wed W3", tasks:[
+              {cat:'DSA',title:'Merge Two Sorted Linked Lists',xp:18,time:'30m'},
+              {cat:'DSA',title:'Min Stack — push/pop/getMin O(1)',xp:18,time:'30m'},
+              {cat:'SQL',title:'Window Functions — ROW_NUMBER, RANK (concept)',xp:15,time:'35m'},
+              {cat:'CS',title:'OS — Priority Scheduling, Multilevel Queue (theory)',xp:12,time:'35m'},
+              {cat:'Aptitude',title:'Verbal Analogy + Odd One Out — 15 Qs',xp:10,time:'30m'},
+              {cat:'Project',title:'Project 1: Create User model, POST /register endpoint',xp:18,time:'40m'},
+            ]},
+            { id:18, label:"Thu W3", tasks:[
+              {cat:'DSA',title:'Remove Nth Node from End of Linked List',xp:18,time:'30m'},
+              {cat:'DSA',title:'Next Greater Element — monotonic stack',xp:18,time:'35m'},
+              {cat:'SQL',title:'Window Functions — LEAD, LAG, PARTITION BY',xp:15,time:'35m'},
+              {cat:'CS',title:'OS — Deadlock: conditions, prevention, Banker\'s Algorithm',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Logical Reasoning mixed — 20 Qs',xp:12,time:'35m'},
+              {cat:'Communication',title:'Group discussion practice: topic "WFH vs Office" — 5 min solo',xp:8,time:'15m'},
+            ]},
+            { id:19, label:"Fri W3", tasks:[
+              {cat:'DSA',title:'Daily Temperatures — monotonic stack',xp:18,time:'30m'},
+              {cat:'DSA',title:'Evaluate Reverse Polish Notation',xp:18,time:'30m'},
+              {cat:'SQL',title:'LeetCode SQL Medium — 5 problems',xp:15,time:'40m'},
+              {cat:'CS',title:'OS Interview Qs revision — top 15 Qs from GFG',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Data Interpretation — tables + bar charts — 15 Qs',xp:12,time:'35m'},
+              {cat:'Project',title:'Project 1: POST /login with JWT, test with Postman',xp:20,time:'45m'},
+            ]},
+            { id:20, label:"Sat W3", tasks:[
+              {cat:'DSA',title:'Re-solve 4 weak Qs from Week 3 (timed, solo)',xp:25,time:'60m'},
+              {cat:'CS',title:'OS: explain Process Scheduling to camera',xp:12,time:'25m'},
+              {cat:'Aptitude',title:'Infosys mock test paper — PrepInsta',xp:18,time:'50m'},
+              {cat:'Project',title:'Project 1: CRUD routes — GET/PUT/DELETE todos',xp:20,time:'45m'},
+            ]},
+            { id:21, label:"Sun W3 🔁", tasks:[
+              {cat:'DSA',title:'Mock: 5 Qs — LL + Stack timed (20min each)',xp:25,time:'60m'},
+              {cat:'CS',title:'Revise OS Week 3 + DBMS combined — 10 interview Qs',xp:15,time:'35m'},
+              {cat:'SQL',title:'10 medium SQL from scratch — no hints',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'Verbal: RC + Fill in Blanks — 20 Qs',xp:12,time:'35m'},
+            ]},
+          ]
+        },
+        {
+          id: 4, name: "Week 4", tip: "Recursion + Queue. OS Memory. Deploy Project 1!",
+          days: [
+            { id:22, label:"Mon W4", tasks:[
+              {cat:'DSA',title:'Factorial + Fibonacci — recursive with memoization',xp:12,time:'25m'},
+              {cat:'DSA',title:'Power of Two — recursive + bit trick',xp:12,time:'20m'},
+              {cat:'SQL',title:'Complex JOINs + Self Join — 5 queries',xp:12,time:'35m'},
+              {cat:'CS',title:'OS — Memory Management: Paging concept + diagram',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Pie charts + DI — 20 Qs',xp:12,time:'35m'},
+              {cat:'Project',title:'Project 1: Add error handling + input validation',xp:15,time:'35m'},
+            ]},
+            { id:23, label:"Tue W4", tasks:[
+              {cat:'DSA',title:'Subsets (Backtracking) — generate all subsets',xp:20,time:'40m'},
+              {cat:'DSA',title:'Permutations — backtracking approach',xp:20,time:'40m'},
+              {cat:'SQL',title:'EXISTS vs IN — when to use what — 3 examples',xp:10,time:'25m'},
+              {cat:'CS',title:'OS — Segmentation, Virtual Memory, Thrashing',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Sentence Correction — 15 Qs (for TCS Verbal)',xp:10,time:'30m'},
+              {cat:'WebDev',title:'Node.js: environment variables, .env file, helmet middleware',xp:12,time:'30m'},
+            ]},
+            { id:24, label:"Wed W4", tasks:[
+              {cat:'DSA',title:'Implement Queue using 2 Stacks',xp:18,time:'30m'},
+              {cat:'DSA',title:'Sliding Window Maximum',xp:22,time:'40m'},
+              {cat:'SQL',title:'LeetCode SQL Medium — 5 problems',xp:15,time:'40m'},
+              {cat:'CS',title:'OS — File System, Disk Scheduling (SSTF, SCAN)',xp:12,time:'35m'},
+              {cat:'Aptitude',title:'Reading Comprehension — 2 passages, all Qs',xp:12,time:'35m'},
+              {cat:'Project',title:'Project 1: Deploy on Railway.app or Render.com',xp:25,time:'45m'},
+            ]},
+            { id:25, label:"Thu W4", tasks:[
+              {cat:'DSA',title:'BFS level order traversal using Queue',xp:18,time:'35m'},
+              {cat:'DSA',title:'Recursive Power function (fast exponentiation)',xp:15,time:'25m'},
+              {cat:'SQL',title:'Advanced: COALESCE, NULLIF, date functions',xp:12,time:'30m'},
+              {cat:'CS',title:'OS Revision — top 20 interview Qs (GFG)',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'Capgemini specific: Pseudo Code Qs — 10 practice',xp:15,time:'40m'},
+              {cat:'Communication',title:'Practice GD: "AI is taking jobs" — 5 min arguments',xp:8,time:'15m'},
+            ]},
+            { id:26, label:"Fri W4", tasks:[
+              {cat:'DSA',title:'Combination Sum — backtracking',xp:22,time:'40m'},
+              {cat:'DSA',title:'Word Search — backtracking on grid',xp:22,time:'40m'},
+              {cat:'SQL',title:'Write 10 queries from scratch — no hints at all',xp:18,time:'45m'},
+              {cat:'CS',title:'DBMS + OS combined revision — 20 Qs interview',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'Full mixed mock — 40 Qs (aptitude + verbal + reasoning)',xp:18,time:'50m'},
+              {cat:'Project',title:'Project 1: Final — test all routes, write README on GitHub',xp:15,time:'30m'},
+            ]},
+            { id:27, label:"Sat W4", tasks:[
+              {cat:'DSA',title:'Timed mock: 5 Qs — mix of all Phase 1 topics',xp:28,time:'75m'},
+              {cat:'Aptitude',title:'Capgemini full mock test — PrepInsta',xp:18,time:'50m'},
+              {cat:'CS',title:'Quick revision: DBMS + OS most asked 30 Qs',xp:18,time:'45m'},
+              {cat:'Communication',title:'Write resume draft — add Project 1 + skills section',xp:20,time:'45m'},
+            ]},
+            { id:28, label:"Sun W4 🔁", tasks:[
+              {cat:'DSA',title:'Full mock: 30 aptitude + 5 DSA timed — track performance',xp:30,time:'80m'},
+              {cat:'CS',title:'Phase 1 revision: all topics in 1 hour — rapid fire',xp:20,time:'60m'},
+              {cat:'Aptitude',title:'TCS NQT mock (full paper) — PrepInsta',xp:20,time:'60m'},
+              {cat:'Communication',title:'Video mock HR: 5 standard questions recorded',xp:15,time:'30m'},
+            ]},
+          ]
+        },
+      ]
+    },
+    {
+      id: 2, name: "Intermediate DSA + Project Build", duration: "Month 2 — Weeks 5-8",
+      weeks: [
+        {
+          id: 5, name: "Week 5", tip: "Binary Search mastery. CN starts. Project 2 begins!",
+          days: [
+            { id:29, label:"Mon W5", tasks:[
+              {cat:'DSA',title:'Binary Search — classic template (left/right boundary)',xp:18,time:'30m'},
+              {cat:'DSA',title:'Search in Rotated Sorted Array',xp:22,time:'35m'},
+              {cat:'SQL',title:'Window functions practice — 5 medium Qs LeetCode',xp:15,time:'40m'},
+              {cat:'CS',title:'CN — OSI Model: all 7 layers with protocols',xp:18,time:'45m'},
+              {cat:'Aptitude',title:'DI — mixed: table + graph — 20 Qs',xp:12,time:'35m'},
+              {cat:'Project',title:'Project 2: Plan features, create repo, init frontend',xp:15,time:'30m'},
+            ]},
+            { id:30, label:"Tue W5", tasks:[
+              {cat:'DSA',title:'Find Peak Element — binary search on unsorted',xp:22,time:'35m'},
+              {cat:'DSA',title:'First Bad Version — binary search on answer',xp:18,time:'25m'},
+              {cat:'SQL',title:'LEAD, LAG — 5 practice queries',xp:15,time:'35m'},
+              {cat:'CS',title:'CN — TCP/IP model vs OSI, TCP vs UDP, 3-way handshake',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Coding-Decoding + Sitting Arrangement — 20 Qs',xp:12,time:'35m'},
+              {cat:'WebDev',title:'Project 2: Express backend — user auth module',xp:20,time:'50m'},
+            ]},
+            { id:31, label:"Wed W5", tasks:[
+              {cat:'DSA',title:'Koko Eating Bananas — binary search on answer',xp:22,time:'40m'},
+              {cat:'DSA',title:'Minimum in Rotated Sorted Array',xp:20,time:'30m'},
+              {cat:'SQL',title:'LeetCode SQL Medium — 5 hard ones',xp:18,time:'45m'},
+              {cat:'CS',title:'CN — HTTP vs HTTPS, DNS resolution, IP addressing',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Verbal: Para-jumbles + RC — 20 Qs',xp:12,time:'35m'},
+              {cat:'Communication',title:'Practice: explain CN "3-way handshake" in simple English',xp:10,time:'15m'},
+            ]},
+            { id:32, label:"Thu W5", tasks:[
+              {cat:'DSA',title:'Capacity to Ship Packages — binary search on answer',xp:22,time:'40m'},
+              {cat:'DSA',title:'Count of Smaller Numbers (concept — understand approach)',xp:15,time:'25m'},
+              {cat:'SQL',title:'Complex query: subquery + JOIN + GROUP BY combined',xp:18,time:'40m'},
+              {cat:'CS',title:'CN — Subnetting, Routing protocols intro (RIP, OSPF concept)',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Accenture specific mock — HackerEarth',xp:18,time:'50m'},
+              {cat:'Project',title:'Project 2: CRUD backend APIs — all routes tested',xp:22,time:'50m'},
+            ]},
+            { id:33, label:"Fri W5", tasks:[
+              {cat:'DSA',title:'Sqrt(x) — binary search without library',xp:18,time:'25m'},
+              {cat:'DSA',title:'Aggressive Cows — binary search on answer',xp:25,time:'40m'},
+              {cat:'SQL',title:'Write 10 medium queries from scratch',xp:18,time:'45m'},
+              {cat:'CS',title:'CN — revision: 15 most asked interview Qs',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Wipro mock test — PrepInsta',xp:18,time:'50m'},
+              {cat:'Communication',title:'Record: explain your Project 1 in 2 minutes',xp:12,time:'20m'},
+            ]},
+            { id:34, label:"Sat W5", tasks:[
+              {cat:'DSA',title:'Binary Search timed mock: 4 Qs (25min each)',xp:30,time:'80m'},
+              {cat:'CS',title:'CN: explain HTTP request life cycle to camera',xp:15,time:'25m'},
+              {cat:'Aptitude',title:'TCS NQT full mock — score tracker',xp:20,time:'60m'},
+              {cat:'Project',title:'Project 2: connect frontend to backend APIs',xp:22,time:'50m'},
+            ]},
+            { id:35, label:"Sun W5 🔁", tasks:[
+              {cat:'DSA',title:'Solve 2 unseen Binary Search Qs — no hints 25min each',xp:30,time:'60m'},
+              {cat:'CS',title:'DBMS + OS + CN combined: 30 rapid-fire Qs',xp:20,time:'45m'},
+              {cat:'Aptitude',title:'Accenture full mock — time yourself',xp:20,time:'60m'},
+              {cat:'Communication',title:'Join CSE Discord — post your project, get feedback',xp:10,time:'20m'},
+            ]},
+          ]
+        },
+        {
+          id: 6, name: "Week 6", tip: "Binary Trees! DFS + BFS. CN deepdive. Frontend for Project 2.",
+          days: [
+            { id:36, label:"Mon W6", tasks:[
+              {cat:'DSA',title:'Maximum Depth of Binary Tree — DFS recursive',xp:18,time:'30m'},
+              {cat:'DSA',title:'Same Tree — recursive compare',xp:15,time:'25m'},
+              {cat:'SQL',title:'LeetCode SQL Medium — 5 problems',xp:15,time:'40m'},
+              {cat:'CS',title:'CN — Socket programming concept, ports, client-server',xp:15,time:'40m'},
+              {cat:'Aptitude',title:'Number Series + Letter Series — 20 Qs',xp:12,time:'30m'},
+              {cat:'Project',title:'Project 2: React/JS frontend — dashboard page',xp:22,time:'50m'},
+            ]},
+            { id:37, label:"Tue W6", tasks:[
+              {cat:'DSA',title:'Invert Binary Tree — recursive',xp:15,time:'25m'},
+              {cat:'DSA',title:'Path Sum — DFS with target tracking',xp:20,time:'35m'},
+              {cat:'SQL',title:'DB design: design schema for e-commerce — write DDL',xp:18,time:'40m'},
+              {cat:'CS',title:'CN — HTTP Status codes (2xx,3xx,4xx,5xx) + REST methods',xp:12,time:'30m'},
+              {cat:'Aptitude',title:'IBM specific: Verbal heavy mock — PrepInsta',xp:18,time:'50m'},
+              {cat:'WebDev',title:'Project 2: add form + API calls from frontend',xp:22,time:'50m'},
+            ]},
+            { id:38, label:"Wed W6", tasks:[
+              {cat:'DSA',title:'Level Order Traversal — BFS with queue',xp:20,time:'35m'},
+              {cat:'DSA',title:'Zigzag Level Order — BFS with direction flag',xp:22,time:'35m'},
+              {cat:'SQL',title:'Advanced: Recursive CTE (concept + 2 examples)',xp:15,time:'35m'},
+              {cat:'CS',title:'CN revision — 15 most asked interview questions aloud',xp:15,time:'35m'},
+              {cat:'Aptitude',title:'Deloitte verbal: Essay writing practice (300 words)',xp:12,time:'30m'},
+              {cat:'Project',title:'Project 2: add authentication to frontend',xp:20,time:'45m'},
+            ]},
+            { id:39, label:"Thu W6", tasks:[
+              {cat:'DSA',title:'Lowest Common Ancestor — DFS approach',xp:22,time:'35m'},
+              {cat:'DSA',title:'Binary Tree Right Side View — BFS',xp:20,time:'30m'},
+              {cat:'SQL',title:'Write 5 complex queries combining all concepts',xp:18,time:'45m'},
+              {cat:'CS',title:'OOPS — Class, Object, Inheritance with code examples (C++/Java)',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Mixed mock: 40 Qs (aptitude+verbal+reasoning)',xp:18,time:'50m'},
+              {cat:'Communication',title:'Practice: GD topic "Work from home pros and cons"',xp:10,time:'20m'},
+            ]},
+            { id:40, label:"Fri W6", tasks:[
+              {cat:'DSA',title:'Diameter of Binary Tree',xp:22,time:'35m'},
+              {cat:'DSA',title:'Balanced Binary Tree check',xp:20,time:'30m'},
+              {cat:'SQL',title:'LeetCode SQL Hard — attempt 2 problems',xp:20,time:'45m'},
+              {cat:'CS',title:'OOPS — Polymorphism (overloading + overriding), Abstraction',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Capgemini pseudo-code: 15 Qs practice',xp:15,time:'40m'},
+              {cat:'Project',title:'Project 2: deploy backend, test live URL',xp:20,time:'40m'},
+            ]},
+            { id:41, label:"Sat W6", tasks:[
+              {cat:'DSA',title:'Tree timed mock: 5 Qs (20min each) — no hints',xp:30,time:'75m'},
+              {cat:'CS',title:'OOPS: explain 4 pillars to camera',xp:15,time:'25m'},
+              {cat:'Aptitude',title:'Infosys full mock paper — PrepInsta',xp:20,time:'60m'},
+              {cat:'Project',title:'Project 2: write README, add screenshots',xp:15,time:'30m'},
+            ]},
+            { id:42, label:"Sun W6 🔁", tasks:[
+              {cat:'DSA',title:'Mock: 3 Tree + 2 Binary Search mixed (timed)',xp:30,time:'75m'},
+              {cat:'CS',title:'DBMS+OS+CN+OOPS: 40 rapid-fire revision Qs',xp:20,time:'50m'},
+              {cat:'Aptitude',title:'Accenture communication assessment prep — verbal',xp:18,time:'45m'},
+              {cat:'Communication',title:'Full mock HR: 8 questions recorded + reviewed',xp:15,time:'30m'},
+            ]},
+          ]
+        },
+        {
+          id: 7, name: "Week 7", tip: "BST + Heap. OOPS solid. Company-specific SQL. Apply Tier A!",
+          days: [
+            { id:43, label:"Mon W7", tasks:[
+              {cat:'DSA',title:'Validate BST — inorder traversal check',xp:22,time:'35m'},
+              {cat:'DSA',title:'Kth Smallest Element in BST',xp:20,time:'30m'},
+              {cat:'SQL',title:'TCS + Infosys interview SQL questions — GFG',xp:18,time:'45m'},
+              {cat:'CS',title:'OOPS — Encapsulation, SOLID principles (basics)',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'TCS NQT mock — advanced coding section',xp:20,time:'50m'},
+              {cat:'Communication',title:'Register on TCS portal + upload resume',xp:10,time:'20m'},
+            ]},
+            { id:44, label:"Tue W7", tasks:[
+              {cat:'DSA',title:'Delete Node in BST',xp:22,time:'35m'},
+              {cat:'DSA',title:'LCA in BST — optimized approach',xp:20,time:'30m'},
+              {cat:'SQL',title:'Wipro + Capgemini SQL interview Qs — GFG',xp:18,time:'40m'},
+              {cat:'CS',title:'OOPS — Design Patterns: Singleton, Factory (concept + code)',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Infosys Cryptarithmetic — 10 puzzles',xp:15,time:'40m'},
+              {cat:'Project',title:'Project 2: add 1 more feature (charts, filters, export)',xp:22,time:'50m'},
+            ]},
+            { id:45, label:"Wed W7", tasks:[
+              {cat:'DSA',title:'Kth Largest Element in Array — Heap approach',xp:22,time:'35m'},
+              {cat:'DSA',title:'Top K Frequent Elements — Heap + HashMap',xp:22,time:'35m'},
+              {cat:'SQL',title:'Accenture SQL interview questions — GFG',xp:18,time:'40m'},
+              {cat:'CS',title:'System Design intro: What is scalability, Load Balancer',xp:20,time:'45m'},
+              {cat:'Aptitude',title:'Wipro mock — full paper PrepInsta',xp:20,time:'55m'},
+              {cat:'Communication',title:'Register on Infosys + Wipro career portals',xp:10,time:'20m'},
+            ]},
+            { id:46, label:"Thu W7", tasks:[
+              {cat:'DSA',title:'Merge K Sorted Lists — Heap approach',xp:25,time:'40m'},
+              {cat:'DSA',title:'Find Median from Data Stream — 2 Heaps (understand logic)',xp:20,time:'35m'},
+              {cat:'SQL',title:'Write 10 SQL queries for interview — no hints',xp:20,time:'45m'},
+              {cat:'CS',title:'System Design: CDN, Caching, Monolith vs Microservices',xp:20,time:'45m'},
+              {cat:'Aptitude',title:'Capgemini full mock — PrepInsta',xp:20,time:'55m'},
+              {cat:'Communication',title:'Resume: add Project 2 + update skills — share on LinkedIn',xp:15,time:'30m'},
+            ]},
+            { id:47, label:"Fri W7", tasks:[
+              {cat:'DSA',title:'Task Scheduler — greedy + heap',xp:25,time:'40m'},
+              {cat:'DSA',title:'K Closest Points to Origin — heap',xp:22,time:'35m'},
+              {cat:'SQL',title:'LeetCode SQL Hard — 3 problems',xp:22,time:'50m'},
+              {cat:'CS',title:'System Design: Database design, SQL vs NoSQL decision',xp:20,time:'45m'},
+              {cat:'Aptitude',title:'Verbal: sentence ordering + para completion — 20 Qs',xp:12,time:'35m'},
+              {cat:'Communication',title:'Apply to Capgemini career portal',xp:10,time:'20m'},
+            ]},
+            { id:48, label:"Sat W7", tasks:[
+              {cat:'DSA',title:'BST + Heap timed mock: 5 Qs (20min each)',xp:30,time:'75m'},
+              {cat:'CS',title:'System Design: explain URL shortener design verbally',xp:20,time:'30m'},
+              {cat:'Aptitude',title:'TCS NQT full mock — time yourself strictly',xp:22,time:'60m'},
+              {cat:'Communication',title:'Video mock HR: 10 full questions — review filler words',xp:15,time:'30m'},
+            ]},
+            { id:49, label:"Sun W7 🔁", tasks:[
+              {cat:'DSA',title:'Mixed mock: Tree + BST + Heap — 5 Qs timed',xp:30,time:'75m'},
+              {cat:'CS',title:'Full CS revision: 50 most asked Qs — rapid fire',xp:25,time:'60m'},
+              {cat:'Aptitude',title:'Company-specific: IBM full verbal mock',xp:20,time:'50m'},
+              {cat:'Project',title:'Deploy + finalize Project 2 — share link on LinkedIn',xp:20,time:'30m'},
+            ]},
+          ]
+        },
+        {
+          id: 8, name: "Week 8", tip: "Graphs! BFS/DFS. Resume final. Apply aggressively!",
+          days: [
+            { id:50, label:"Mon W8", tasks:[
+              {cat:'DSA',title:'Number of Islands — DFS on grid',xp:22,time:'35m'},
+              {cat:'DSA',title:'Flood Fill — DFS',xp:18,time:'25m'},
+              {cat:'SQL',title:'Write 5 complex interview-style queries',xp:18,time:'40m'},
+              {cat:'CS',title:'Graph representation: Adjacency List vs Matrix in code',xp:20,time:'40m'},
+              {cat:'Aptitude',title:'Mixed mock — 40 Qs company style',xp:18,time:'50m'},
+              {cat:'Communication',title:'Apply to Accenture career portal',xp:10,time:'15m'},
+            ]},
+            { id:51, label:"Tue W8", tasks:[
+              {cat:'DSA',title:'BFS shortest path in unweighted grid',xp:22,time:'35m'},
+              {cat:'DSA',title:'Detect Cycle in Undirected Graph — DFS',xp:22,time:'35m'},
+              {cat:'SQL',title:'LeetCode SQL Hard — 2 problems',xp:22,time:'50m'},
+              {cat:'CS',title:'Graph traversal: BFS vs DFS code + when to use which',xp:20,time:'40m'},
+              {cat:'Aptitude',title:'Deloitte mock test — PrepInsta',xp:20,time:'55m'},
+              {cat:'Project',title:'Project 2: final polish, 0 bugs, clean code',xp:18,time:'40m'},
+            ]},
+            { id:52, label:"Wed W8", tasks:[
+              {cat:'DSA',title:'Number of Connected Components — Union Find',xp:22,time:'35m'},
+              {cat:'DSA',title:'Pacific Atlantic Water Flow — multi-source BFS',xp:25,time:'40m'},
+              {cat:'SQL',title:'Query optimization basics — explain plan, indexing',xp:18,time:'35m'},
+              {cat:'CS',title:'System Design: Design Parking Lot — practice explaining',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'IBM verbal mock — 30 Qs',xp:18,time:'45m'},
+              {cat:'Communication',title:'Resume: final version — get feedback on LinkedIn',xp:15,time:'30m'},
+            ]},
+            { id:53, label:"Thu W8", tasks:[
+              {cat:'DSA',title:'Rotting Oranges — multi-source BFS',xp:22,time:'35m'},
+              {cat:'DSA',title:'Clone Graph — BFS + HashMap',xp:22,time:'35m'},
+              {cat:'SQL',title:'Write 5 queries from job description requirements',xp:18,time:'40m'},
+              {cat:'CS',title:'OS: 20 most asked OS interview Qs — answer from memory',xp:20,time:'40m'},
+              {cat:'Aptitude',title:'Accenture cognitive assessment practice',xp:18,time:'50m'},
+              {cat:'Communication',title:'Apply to IBM career portal',xp:10,time:'15m'},
+            ]},
+            { id:54, label:"Fri W8", tasks:[
+              {cat:'DSA',title:'Course Schedule — Topological Sort intro',xp:25,time:'40m'},
+              {cat:'DSA',title:'Graph Valid Tree — Union Find',xp:22,time:'35m'},
+              {cat:'SQL',title:'LeetCode SQL — 10 medium problems final review',xp:20,time:'50m'},
+              {cat:'CS',title:'Complete revision: DBMS+OS+CN+OOPS+Graph — 1 hour',xp:25,time:'60m'},
+              {cat:'Aptitude',title:'3 full mock tests — TCS, Infosys, Capgemini pattern',xp:25,time:'75m'},
+              {cat:'Project',title:'Start Project 3 planning — choose idea, create repo',xp:15,time:'25m'},
+            ]},
+            { id:55, label:"Sat W8", tasks:[
+              {cat:'DSA',title:'Graph timed mock: 5 Qs — 20min each',xp:32,time:'80m'},
+              {cat:'CS',title:'System Design: URL shortener + Parking Lot — both explained',xp:22,time:'40m'},
+              {cat:'Aptitude',title:'Capgemini GD + Essay prep — practice 2 essays',xp:18,time:'45m'},
+              {cat:'Communication',title:'Full video mock: 12 HR questions reviewed',xp:18,time:'35m'},
+            ]},
+            { id:56, label:"Sun W8 🔁", tasks:[
+              {cat:'DSA',title:'Phase 2 mock: 8 Qs — all topics timed',xp:35,time:'90m'},
+              {cat:'CS',title:'System Design: explain any 2 designs from memory',xp:22,time:'40m'},
+              {cat:'Aptitude',title:'Full company mock: pick Wipro or Accenture',xp:22,time:'60m'},
+              {cat:'Communication',title:'Update LinkedIn: add projects, skills, open to work',xp:15,time:'25m'},
+            ]},
+          ]
+        },
+      ]
+    },
+    {
+      id: 3, name: "Advanced DSA + Interview Ready", duration: "Month 3 — Weeks 9-12",
+      weeks: [
+        {
+          id: 9, name: "Week 9", tip: "Dynamic Programming 1D. System Design. Start applying!",
+          days: [
+            { id:57, label:"Mon W9", tasks:[
+              {cat:'DSA',title:'Climbing Stairs — DP bottom-up',xp:18,time:'30m'},
+              {cat:'DSA',title:'House Robber — DP with space optimization',xp:22,time:'35m'},
+              {cat:'SQL',title:'Infosys interview SQL — GFG past questions',xp:18,time:'40m'},
+              {cat:'CS',title:'System Design: Watch Gaurav Sen — Design Consistent Hashing',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Infosys: Cryptarithmetic 10 puzzles + logical',xp:18,time:'45m'},
+              {cat:'Communication',title:'Mock HR video: 10 Qs — focus on confidence, no filler words',xp:15,time:'30m'},
+            ]},
+            { id:58, label:"Tue W9", tasks:[
+              {cat:'DSA',title:'Coin Change — DP bottom-up',xp:22,time:'35m'},
+              {cat:'DSA',title:'Min Cost Climbing Stairs',xp:18,time:'25m'},
+              {cat:'SQL',title:'TCS interview SQL Qs — GFG',xp:18,time:'40m'},
+              {cat:'CS',title:'System Design: Design Twitter Feed (basic)',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'TCS NQT advanced: coding section 2 medium Qs',xp:22,time:'50m'},
+              {cat:'Project',title:'Project 3: 30% complete — core feature working',xp:22,time:'50m'},
+            ]},
+            { id:59, label:"Wed W9", tasks:[
+              {cat:'DSA',title:'Decode Ways — DP string problem',xp:25,time:'40m'},
+              {cat:'DSA',title:'Maximum Product Subarray — DP',xp:22,time:'35m'},
+              {cat:'SQL',title:'10 medium SQL from scratch — time yourself',xp:20,time:'45m'},
+              {cat:'CS',title:'System Design: Rate Limiter, Message Queue concepts',xp:20,time:'40m'},
+              {cat:'Aptitude',title:'Wipro elite mock — full paper',xp:20,time:'55m'},
+              {cat:'Communication',title:'Apply: Infosys InfyTQ / career portal — upload final resume',xp:12,time:'20m'},
+            ]},
+            { id:60, label:"Thu W9", tasks:[
+              {cat:'DSA',title:'Jump Game — greedy + DP approach',xp:22,time:'35m'},
+              {cat:'DSA',title:'Jump Game II — minimum jumps',xp:25,time:'40m'},
+              {cat:'SQL',title:'LeetCode SQL Hard — 3 problems',xp:22,time:'50m'},
+              {cat:'CS',title:'System Design: Horizontal vs Vertical Scaling, Sharding',xp:20,time:'40m'},
+              {cat:'Aptitude',title:'Capgemini pseudo-code 15 Qs + essay 1',xp:18,time:'45m'},
+              {cat:'Communication',title:'Apply: Wipro NLTH portal',xp:12,time:'20m'},
+            ]},
+            { id:61, label:"Fri W9", tasks:[
+              {cat:'DSA',title:'Partition Equal Subset Sum — 0/1 Knapsack pattern',xp:28,time:'45m'},
+              {cat:'DSA',title:'Longest Increasing Subsequence — DP O(nlogn) concept',xp:25,time:'40m'},
+              {cat:'SQL',title:'Company-specific: write 5 JD-based SQL queries',xp:18,time:'40m'},
+              {cat:'CS',title:'System Design revision — explain 3 designs from memory',xp:22,time:'40m'},
+              {cat:'Aptitude',title:'Accenture communication assessment: speak + type tasks',xp:18,time:'45m'},
+              {cat:'Communication',title:'Apply: Capgemini career portal',xp:12,time:'20m'},
+            ]},
+            { id:62, label:"Sat W9", tasks:[
+              {cat:'DSA',title:'DP timed mock: 4 1D DP Qs (25min each)',xp:32,time:'80m'},
+              {cat:'CS',title:'System Design: mock — design any system verbally (15min)',xp:22,time:'20m'},
+              {cat:'Aptitude',title:'TCS NQT full mock — strict timer',xp:22,time:'60m'},
+              {cat:'Project',title:'Project 3: 60% complete — backend ready',xp:25,time:'55m'},
+            ]},
+            { id:63, label:"Sun W9 🔁", tasks:[
+              {cat:'DSA',title:'DP revision: re-solve 3 Qs from week without help',xp:30,time:'60m'},
+              {cat:'CS',title:'All CS subjects: 50 Qs rapid fire — track weak areas',xp:25,time:'60m'},
+              {cat:'Aptitude',title:'Infosys full mock — time and score tracker',xp:22,time:'60m'},
+              {cat:'Communication',title:'Check application status, follow up if needed',xp:10,time:'15m'},
+            ]},
+          ]
+        },
+        {
+          id: 10, name: "Week 10", tip: "2D DP. Graph Advanced. Interview-style practice daily.",
+          days: [
+            { id:64, label:"Mon W10", tasks:[
+              {cat:'DSA',title:'Unique Paths — 2D DP grid',xp:22,time:'35m'},
+              {cat:'DSA',title:'Minimum Path Sum — 2D DP',xp:22,time:'35m'},
+              {cat:'SQL',title:'Accenture + Capgemini SQL Qs — GFG interviews',xp:18,time:'40m'},
+              {cat:'CS',title:'OOPS: Design patterns — Observer, Strategy (concept)',xp:18,time:'40m'},
+              {cat:'Aptitude',title:'Mixed company mock — 40 Qs',xp:20,time:'55m'},
+              {cat:'Project',title:'Project 3: frontend connected to backend',xp:25,time:'55m'},
+            ]},
+            { id:65, label:"Tue W10", tasks:[
+              {cat:'DSA',title:'Longest Common Subsequence — 2D DP',xp:28,time:'45m'},
+              {cat:'DSA',title:'0/1 Knapsack — classic 2D DP',xp:28,time:'45m'},
+              {cat:'SQL',title:'10 SQL queries — company interview compilation',xp:20,time:'45m'},
+              {cat:'CS',title:'OS + CN combined: 20 most asked — answer from memory',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Deloitte mock test — focus on verbal',xp:20,time:'55m'},
+              {cat:'Communication',title:'Practice technical interview: explain HashMap internals',xp:12,time:'20m'},
+            ]},
+            { id:66, label:"Wed W10", tasks:[
+              {cat:'DSA',title:'Edit Distance — 2D DP (understand logic)',xp:28,time:'45m'},
+              {cat:'DSA',title:'Course Schedule II — Topological Sort BFS (Kahn\'s)',xp:28,time:'45m'},
+              {cat:'SQL',title:'LeetCode SQL Hard — attempt 3',xp:22,time:'50m'},
+              {cat:'CS',title:'System Design: Design URL Shortener — full explanation',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'IBM full mock — verbal + reasoning focus',xp:20,time:'55m'},
+              {cat:'Communication',title:'Pramp.com: first free peer mock interview signup',xp:12,time:'20m'},
+            ]},
+            { id:67, label:"Thu W10", tasks:[
+              {cat:'DSA',title:'Word Break — DP string',xp:25,time:'40m'},
+              {cat:'DSA',title:'Cheapest Flights within K Stops — Bellman-Ford/BFS',xp:28,time:'45m'},
+              {cat:'SQL',title:'Write SQL for 3 real business scenarios from scratch',xp:22,time:'45m'},
+              {cat:'CS',title:'System Design: Design WhatsApp (basic) — verbally',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Wipro elite advanced mock',xp:20,time:'55m'},
+              {cat:'Communication',title:'Apply: Deloitte + IBM career portals',xp:12,time:'20m'},
+            ]},
+            { id:68, label:"Fri W10", tasks:[
+              {cat:'DSA',title:'Distinct Subsequences — hard 2D DP',xp:30,time:'50m'},
+              {cat:'DSA',title:'Word Ladder — BFS shortest transformation',xp:28,time:'45m'},
+              {cat:'SQL',title:'20 SQL revision queries — mixed difficulty',xp:22,time:'50m'},
+              {cat:'CS',title:'Full CS revision: all topics — mind map on paper',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Accenture full mock — all sections',xp:22,time:'60m'},
+              {cat:'Project',title:'Project 3: deploy live, final README with demo GIF',xp:25,time:'50m'},
+            ]},
+            { id:69, label:"Sat W10", tasks:[
+              {cat:'DSA',title:'DP + Graph combined mock: 6 Qs timed',xp:35,time:'90m'},
+              {cat:'CS',title:'System Design: design any 2 systems from memory',xp:25,time:'40m'},
+              {cat:'Aptitude',title:'Capgemini full mock — all sections',xp:22,time:'60m'},
+              {cat:'Communication',title:'Pramp.com: first mock interview session',xp:20,time:'45m'},
+            ]},
+            { id:70, label:"Sun W10 🔁", tasks:[
+              {cat:'DSA',title:'Phase 3 progress mock: 8 mixed Qs timed',xp:38,time:'90m'},
+              {cat:'CS',title:'60 CS Qs rapid fire — grade yourself',xp:25,time:'60m'},
+              {cat:'Aptitude',title:'TCS NQT full mock — target 85%+',xp:22,time:'60m'},
+              {cat:'Communication',title:'Update: LinkedIn connections + follow target company pages',xp:10,time:'15m'},
+            ]},
+          ]
+        },
+        {
+          id: 11, name: "Week 11", tip: "Graph Advanced. OS+CN revision. Mock interviews weekly!",
+          days: [
+            { id:71, label:"Mon W11", tasks:[
+              {cat:'DSA',title:'Number of Provinces — Union Find',xp:22,time:'35m'},
+              {cat:'DSA',title:'Redundant Connection — Union Find',xp:25,time:'40m'},
+              {cat:'SQL',title:'10 interview SQL Qs — timed (3min per query)',xp:20,time:'30m'},
+              {cat:'CS',title:'OS + CN: 30 most common interview Qs — answer aloud',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'IBM advanced mock',xp:20,time:'55m'},
+              {cat:'Communication',title:'Practice: explain your Project 2 in technical interview style',xp:12,time:'20m'},
+            ]},
+            { id:72, label:"Tue W11", tasks:[
+              {cat:'DSA',title:'Dijkstra\'s Algorithm — concept + implement with priority queue',xp:30,time:'50m'},
+              {cat:'DSA',title:'Network Delay Time — Dijkstra',xp:28,time:'45m'},
+              {cat:'SQL',title:'5 hard SQL challenges — no hints',xp:22,time:'50m'},
+              {cat:'CS',title:'System Design: Design Netflix (CDN + caching layer)',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Deloitte full mock',xp:20,time:'55m'},
+              {cat:'Communication',title:'Pramp.com: second peer mock coding interview',xp:20,time:'45m'},
+            ]},
+            { id:73, label:"Wed W11", tasks:[
+              {cat:'DSA',title:'Swim in Rising Water — Dijkstra/Binary Search',xp:28,time:'45m'},
+              {cat:'DSA',title:'Alien Dictionary — Topological Sort',xp:30,time:'50m'},
+              {cat:'SQL',title:'SQL revision: write 10 company interview Qs from memory',xp:22,time:'45m'},
+              {cat:'CS',title:'OOPS: full revision — 20 interview Qs from memory',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Mixed company mock: 50 Qs',xp:22,time:'60m'},
+              {cat:'Communication',title:'Practice: system design explanation (3 min verbal)',xp:12,time:'20m'},
+            ]},
+            { id:74, label:"Thu W11", tasks:[
+              {cat:'DSA',title:'Reconstruct Itinerary — Eulerian path (DFS)',xp:28,time:'45m'},
+              {cat:'DSA',title:'Minimum Spanning Tree — Prim\'s concept',xp:25,time:'40m'},
+              {cat:'SQL',title:'Mock: 5 SQL questions — interview simulation timed',xp:22,time:'35m'},
+              {cat:'CS',title:'System Design: Design Instagram — feed + storage',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'Wipro + Accenture combined mock',xp:22,time:'60m'},
+              {cat:'Communication',title:'Apply: HCL, Cognizant career portals',xp:12,time:'20m'},
+            ]},
+            { id:75, label:"Fri W11", tasks:[
+              {cat:'DSA',title:'Bit Manipulation: AND, OR, XOR patterns — 5 Qs',xp:22,time:'35m'},
+              {cat:'DSA',title:'Number of 1 Bits + Reverse Bits',xp:18,time:'25m'},
+              {cat:'SQL',title:'Final SQL: 5 hard LeetCode problems attempted',xp:25,time:'55m'},
+              {cat:'CS',title:'All 4 subjects: create personal cheat sheet (1 page each)',xp:25,time:'60m'},
+              {cat:'Aptitude',title:'Infosys advanced mock — full paper',xp:22,time:'60m'},
+              {cat:'Project',title:'All 3 projects: verify links live, GitHub clean',xp:18,time:'30m'},
+            ]},
+            { id:76, label:"Sat W11", tasks:[
+              {cat:'DSA',title:'Full mock: 10 Qs — all topics — 2hr timed',xp:40,time:'120m'},
+              {cat:'CS',title:'System Design: mock presentation — 3 designs (5min each)',xp:28,time:'45m'},
+              {cat:'Aptitude',title:'TCS NQT final mock — all sections',xp:25,time:'65m'},
+              {cat:'Communication',title:'Full video mock: 15 HR Qs — score yourself',xp:20,time:'40m'},
+            ]},
+            { id:77, label:"Sun W11 🔁", tasks:[
+              {cat:'DSA',title:'InterviewBit mock assessment — full',xp:35,time:'90m'},
+              {cat:'CS',title:'Cheat sheet revision — all 4 subjects rapid fire',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Deloitte + IBM final mock',xp:22,time:'60m'},
+              {cat:'Communication',title:'Pramp.com: third mock — focus on communication quality',xp:20,time:'45m'},
+            ]},
+          ]
+        },
+        {
+          id: 12, name: "Week 12", tip: "Revision week! Top 30 questions. Resume final. Apply!",
+          days: [
+            { id:78, label:"Mon W12", tasks:[
+              {cat:'DSA',title:'Top 30 Qs Day 1: Two Sum + Longest Substring + Merge Intervals',xp:25,time:'60m'},
+              {cat:'SQL',title:'Top SQL: rank employees by salary, 2nd highest salary',xp:20,time:'40m'},
+              {cat:'CS',title:'DBMS: 30 most asked — answer all from memory',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'TCS NQT: target 90% — mock test',xp:22,time:'60m'},
+              {cat:'Communication',title:'Final resume: send to 3 seniors for feedback',xp:15,time:'25m'},
+            ]},
+            { id:79, label:"Tue W12", tasks:[
+              {cat:'DSA',title:'Top 30 Day 2: Valid Parentheses + LRU Cache concept + Binary Search',xp:25,time:'60m'},
+              {cat:'SQL',title:'Top SQL: dept with highest avg salary, rolling average',xp:20,time:'40m'},
+              {cat:'CS',title:'OS: 30 most asked — answer from memory',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Infosys mock — cryptarithmetic special',xp:22,time:'60m'},
+              {cat:'Communication',title:'LinkedIn: post about your learning journey',xp:10,time:'15m'},
+            ]},
+            { id:80, label:"Wed W12", tasks:[
+              {cat:'DSA',title:'Top 30 Day 3: Tree LCA + Level Order + BFS/DFS Graph',xp:25,time:'60m'},
+              {cat:'SQL',title:'Top SQL: customers with no orders, duplicate emails',xp:20,time:'35m'},
+              {cat:'CS',title:'CN: 30 most asked — answer from memory',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Capgemini mock — essay + pseudo-code combo',xp:22,time:'60m'},
+              {cat:'Communication',title:'Apply: 5 companies in one sitting',xp:15,time:'30m'},
+            ]},
+            { id:81, label:"Thu W12", tasks:[
+              {cat:'DSA',title:'Top 30 Day 4: DP Coin Change + Sliding Window Max + Heap Kth',xp:25,time:'60m'},
+              {cat:'SQL',title:'Hard SQL: recursive, window rank + partition — 5 Qs',xp:22,time:'50m'},
+              {cat:'CS',title:'OOPS: 30 most asked — answer from memory',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Wipro elite mock — final prep',xp:22,time:'60m'},
+              {cat:'Communication',title:'Practice: 15-minute full mock technical round (self)',xp:18,time:'20m'},
+            ]},
+            { id:82, label:"Fri W12", tasks:[
+              {cat:'DSA',title:'Top 30 Day 5: Trie concept + Segment Tree concept + Bit Manip',xp:22,time:'55m'},
+              {cat:'SQL',title:'All SQL revision: 20 Qs timed — 2min per query',xp:22,time:'40m'},
+              {cat:'CS',title:'System Design: 3 full designs presented verbally',xp:28,time:'50m'},
+              {cat:'Aptitude',title:'Final mixed mock: all company patterns — 60 Qs',xp:25,time:'70m'},
+              {cat:'Project',title:'All projects: final check, update resume, upload',xp:20,time:'35m'},
+            ]},
+            { id:83, label:"Sat W12", tasks:[
+              {cat:'DSA',title:'Final grand mock: 10 Qs — 2hr — all Phase 1-3 topics',xp:45,time:'120m'},
+              {cat:'CS',title:'Rapid fire: all 4 subjects — 10 Qs each — 40 total',xp:28,time:'55m'},
+              {cat:'Aptitude',title:'3 company mocks: TCS + Infosys + Capgemini back to back',xp:28,time:'90m'},
+              {cat:'Communication',title:'Final HR mock: 15 Qs — video — rate 1-10 on confidence',xp:20,time:'40m'},
+            ]},
+            { id:84, label:"Sun W12 🔁", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 new unseen Qs (Easy-Medium) — timed',xp:35,time:'60m'},
+              {cat:'CS',title:'System Design: mock with friend or Pramp',xp:28,time:'50m'},
+              {cat:'Aptitude',title:'Weak area mock — focus on lowest scoring section',xp:22,time:'55m'},
+              {cat:'Communication',title:'Send 5 applications. Update LinkedIn. Phase 3 done! 🎉',xp:20,time:'30m'},
+            ]},
+          ]
+        },
+      ]
+    },
+    {
+      id: 4, name: "Full Application + Stretch Companies", duration: "Month 4-6 — Weeks 13-24",
+      weeks: [
+        {
+          id: 13, name: "Week 13", tip: "Apply daily. 3 LeetCode Medium/day. System Design case studies.",
+          days: [
+            { id:85, label:"Mon W13", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 Medium Qs — timed, no hints (45min each)',xp:35,time:'90m'},
+              {cat:'CS',title:'System Design case study: Design Uber',xp:28,time:'50m'},
+              {cat:'SQL',title:'5 LeetCode SQL Hard Qs — attempt all',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'HackerEarth company contest participation',xp:25,time:'60m'},
+              {cat:'Communication',title:'Apply to 5 companies + mock GD: AI in education',xp:18,time:'35m'},
+              {cat:'Project',title:'Project 3: add 2 new features based on feedback',xp:25,time:'55m'},
+            ]},
+            { id:86, label:"Tue W13", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 Medium Qs — different topic each',xp:35,time:'90m'},
+              {cat:'CS',title:'System Design: Design YouTube (video storage + CDN)',xp:28,time:'50m'},
+              {cat:'SQL',title:'DB Design: schema for food delivery app — full DDL',xp:22,time:'45m'},
+              {cat:'Aptitude',title:'HackerRank company-specific challenge',xp:22,time:'55m'},
+              {cat:'Communication',title:'Pramp.com: mock coding interview #4',xp:22,time:'50m'},
+              {cat:'WebDev',title:'Add Socket.io or advanced feature to any project',xp:25,time:'55m'},
+            ]},
+            { id:87, label:"Wed W13", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 Medium Qs — DP focus',xp:35,time:'90m'},
+              {cat:'CS',title:'System Design: Design Google Search (indexing concept)',xp:28,time:'50m'},
+              {cat:'SQL',title:'10 SQL Qs from GFG interview experiences — real companies',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'TCS CodeVita practice — advanced coding',xp:25,time:'60m'},
+              {cat:'Communication',title:'Apply to 5 more companies. Track all applications in sheet.',xp:15,time:'25m'},
+            ]},
+            { id:88, label:"Thu W13", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 Medium Qs — Graph + DP mix',xp:35,time:'90m'},
+              {cat:'CS',title:'Tries: implementation + 3 Qs (Word Search II, prefix)',xp:28,time:'50m'},
+              {cat:'SQL',title:'Write SQL for analytics dashboard — 5 complex queries',xp:22,time:'50m'},
+              {cat:'Aptitude',title:'OA practice: HackerEarth — 2hr timed',xp:25,time:'75m'},
+              {cat:'Communication',title:'Mock technical interview with friend (30min)',xp:22,time:'35m'},
+            ]},
+            { id:89, label:"Fri W13", tasks:[
+              {cat:'DSA',title:'LeetCode: 3 Medium/Hard Qs — push limits',xp:38,time:'90m'},
+              {cat:'CS',title:'Segment Tree concept + 2 range query Qs',xp:25,time:'45m'},
+              {cat:'SQL',title:'Final SQL: write and optimize 5 complex queries',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Full mixed mock — 60 Qs company style',xp:25,time:'70m'},
+              {cat:'Communication',title:'Apply to 5 more + follow up old applications',xp:15,time:'25m'},
+            ]},
+            { id:90, label:"Sat W13", tasks:[
+              {cat:'DSA',title:'Weekly contest: LeetCode biweekly/weekly contest — participate',xp:40,time:'90m'},
+              {cat:'CS',title:'System Design: full mock — design + explain 2 systems',xp:30,time:'50m'},
+              {cat:'Aptitude',title:'Company OA simulation — 2hr strict timer',xp:28,time:'90m'},
+              {cat:'Communication',title:'Pramp.com: mock #5 — system design focus',xp:22,time:'50m'},
+            ]},
+            { id:91, label:"Sun W13 🔁", tasks:[
+              {cat:'DSA',title:'Solve 3 Qs you got wrong this week — re-attempt',xp:35,time:'75m'},
+              {cat:'CS',title:'All CS cheat sheets: revision + update weak areas',xp:25,time:'55m'},
+              {cat:'Aptitude',title:'Weak area special: 30 Qs on lowest scoring section',xp:25,time:'60m'},
+              {cat:'Communication',title:'Weekly review: applications sent, interviews secured, plan next week',xp:15,time:'20m'},
+            ]},
+          ]
+        },
+      ]
+    },
+  ],
+  milestones: {
+    month1: [
+      "50 LeetCode problems solved (Easy-Medium)",
+      "DBMS fundamentals clear (ER, Normalization, Keys, ACID)",
+      "OS basics covered (Scheduling, Memory, Deadlock)",
+      "Project 1 deployed live on Railway/Render",
+      "Resume draft created",
+      "Basic HR answers ready (Tell me about yourself, Strengths, etc)",
+      "TCS + Infosys portals registered",
+      "100+ Aptitude questions practiced",
+    ],
+    month2: [
+      "100 LeetCode problems solved",
+      "All 4 CS subjects covered at least once",
+      "Project 2 live with GitHub README + screenshots",
+      "SQL Medium level comfortable (LeetCode 50 plan done)",
+      "1 full mock test per target company attempted",
+      "Binary Trees + BST + Heap mastered",
+      "Graph BFS/DFS coded from scratch",
+      "CN basics clear (OSI, TCP, HTTP, DNS)",
+    ],
+    month3: [
+      "120+ LeetCode problems solved",
+      "DP (1D + 2D) patterns understood and practiced",
+      "System Design basics explainable (5 designs)",
+      "Applied to all Tier A companies (TCS, Infosys, Wipro, Capgemini, Accenture)",
+      "Resume finalized with 2-3 projects live",
+      "3+ Pramp mock interviews completed",
+      "Top 30 company questions solved",
+      "Verbal + Communication noticeably improved",
+    ],
+    month4_6: [
+      "150+ LeetCode problems solved",
+      "Getting interview calls from Tier A companies",
+      "Clearing Online Assessment (OA) rounds",
+      "Project 3 complete and deployed",
+      "Applied to Tier B companies (IBM, Deloitte, Cognizant)",
+      "Stretch companies applied (Razorpay, Paytm, Groww)",
+      "Offer letter received from Tier A or B",
+      "Negotiating for 10LPA+ package",
+    ],
+  }
+};
+
+// ============================================================
+// STATE + DB
+// ============================================================
+let db;
+let state = {
+  currentDay: 1, // 1-based
+  filter: 'all',
+  screen: 'home',
+  xp: 0,
+  streak: 0,
+  lastActiveDate: null,
+  totalDone: 0,
+  leetcodeCount: 0,
+  taskStatus: {}, // "dayN_taskI": "done"|"cross"|null
+  milestones: {}, // "m_i": true
+  activityLog: {}, // "YYYY-MM-DD": count
+  catCounts: {},
+};
+
+// Flatten all tasks
+function getAllDays() {
+  const days = [];
+  for (const phase of PLAN.phases) {
+    for (const week of phase.weeks) {
+      for (const day of week.days) {
+        days.push({ ...day, phase, week });
+      }
+    }
+  }
+  return days;
+}
+const ALL_DAYS = getAllDays();
+const TOTAL_DAYS = ALL_DAYS.length;
+
+function getDayData(dayNum) {
+  return ALL_DAYS[dayNum - 1] || ALL_DAYS[ALL_DAYS.length - 1];
+}
+
+// ============================================================
+// INDEXEDDB
+// ============================================================
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('PrepTrack', 2);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(); };
+    req.onerror = e => reject(e);
+  });
+}
+function saveState() {
+  const tx = db.transaction('state', 'readwrite');
+  tx.objectStore('state').put(state, 'main');
+}
+function loadState() {
+  return new Promise((resolve) => {
+    const tx = db.transaction('state', 'readonly');
+    const req = tx.objectStore('state').get('main');
+    req.onsuccess = e => { if (e.target.result) state = e.target.result; resolve(); };
+    req.onerror = () => resolve();
+  });
+}
+
+// ============================================================
+// STREAK + XP LOGIC
+// ============================================================
+function getTodayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+function checkStreak() {
+  const today = getTodayStr();
+  if (state.lastActiveDate !== today) {
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    const yStr = yesterday.toISOString().slice(0,10);
+    if (state.lastActiveDate === yStr) {
+      state.streak++;
+    } else if (state.lastActiveDate !== today) {
+      // don't reset if first time today
+      if (state.lastActiveDate && state.lastActiveDate !== yStr) state.streak = 1;
+      else if (!state.lastActiveDate) state.streak = 0;
+    }
+    state.lastActiveDate = today;
+    saveState();
+  }
+}
+function addXP(amount) {
+  state.xp += amount;
+  saveState();
+  updateXPBar();
+}
+const XP_LEVELS = [
+  {name:'Beginner',xp:0},{name:'Learner',xp:500},{name:'Coder',xp:1500},
+  {name:'Builder',xp:3000},{name:'Warrior',xp:6000},{name:'Expert',xp:10000},
+  {name:'Champion',xp:15000},{name:'Legend',xp:25000},
+];
+function getLevel() {
+  let lvl = XP_LEVELS[0]; let next = XP_LEVELS[1];
+  for (let i=0;i<XP_LEVELS.length;i++) {
+    if (state.xp >= XP_LEVELS[i].xp) { lvl=XP_LEVELS[i]; next=XP_LEVELS[i+1]||{name:'Max',xp:lvl.xp+10000}; }
+  }
+  return {lvl, next};
+}
+function updateXPBar() {
+  const {lvl, next} = getLevel();
+  const pct = Math.min(100, Math.round((state.xp - lvl.xp) / (next.xp - lvl.xp) * 100));
+  document.getElementById('level-label').textContent = `LVL ${XP_LEVELS.indexOf(lvl)+1} — ${lvl.name}`;
+  document.getElementById('xp-val').textContent = `${state.xp} / ${next.xp} XP`;
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-total').textContent = state.totalDone;
+  document.getElementById('stat-done').textContent = getTodayDoneCount();
+  document.getElementById('stat-lc').textContent = state.leetcodeCount;
+  document.getElementById('streak-badge').textContent = `🔥 ${state.streak} day${state.streak===1?'':'s'}`;
+}
+function getTodayDoneCount() {
+  const day = getDayData(state.currentDay);
+  let c = 0;
+  day.tasks.forEach((_,i) => { if(state.taskStatus[`${state.currentDay}_${i}`]==='done') c++; });
+  return c;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function setFilter(el, val) {
+  state.filter = val;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTasks();
+}
+function changeDay(dir) {
+  const newDay = state.currentDay + dir;
+  if (newDay < 1 || newDay > TOTAL_DAYS) return;
+  state.currentDay = newDay;
+  saveState();
+  renderHome();
+}
+function goToday() {
+  // calculate which day number corresponds to today based on start
+  // Just go to current day (we keep it simple — user controls day)
+  showToast('Showing today\'s plan!');
+  renderHome();
+}
+
+function renderHome() {
+  const day = getDayData(state.currentDay);
+  document.getElementById('week-label').textContent = `WEEK ${day.week.id} — PHASE ${day.phase.id}`;
+  document.getElementById('day-label-text').textContent = day.label;
+  document.getElementById('day-phase-name').textContent = `${day.phase.name}`;
+  document.getElementById('day-tip').textContent = day.week.tip;
+  updateRing();
+  renderTasks();
+  updateXPBar();
+}
+
+function updateRing() {
+  const day = getDayData(state.currentDay);
+  const total = day.tasks.length;
+  let done = 0;
+  day.tasks.forEach((_,i) => { if(state.taskStatus[`${state.currentDay}_${i}`]==='done') done++; });
+  const pct = total ? Math.round(done/total*100) : 0;
+  const circ = 2 * Math.PI * 28;
+  const offset = circ - (pct/100)*circ;
+  const fill = document.getElementById('ring-fill');
+  if(fill) { fill.style.strokeDashoffset = offset; fill.setAttribute('stroke-dasharray', circ); }
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('ring-done').textContent = `${done}/${total}`;
+  const colors = pct===100 ? '#3ecf8e' : pct>60 ? '#7c6af5' : pct>30 ? '#f0a500' : '#e85d75';
+  if(fill) fill.style.stroke = colors;
+}
+
+function renderTasks() {
+  const day = getDayData(state.currentDay);
+  const filter = state.filter;
+  const container = document.getElementById('tasks-container');
+
+  // Group by category
+  const grouped = {};
+  day.tasks.forEach((task, i) => {
+    if (filter !== 'all' && task.cat !== filter) return;
+    if (!grouped[task.cat]) grouped[task.cat] = [];
+    grouped[task.cat].push({ ...task, idx: i });
+  });
+
+  if (Object.keys(grouped).length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="emoji">🔍</div><p>No tasks for this filter today.</p></div>`;
+    return;
+  }
+
+  // Milestone card for today
+  let milestoneHTML = '';
+  const phase = day.phase;
+  const phaseKey = `month${phase.id <= 1 ? '1' : phase.id <= 2 ? '2' : phase.id <= 3 ? '3' : '4_6'}`;
+  const ms = PLAN.milestones[phaseKey] || [];
+  const doneMilestones = ms.filter((_, i) => state.milestones[`${phaseKey}_${i}`]).length;
+  const msPct = ms.length ? Math.round(doneMilestones/ms.length*100) : 0;
+  milestoneHTML = `<div class="milestone-card">
+    <div class="milestone-label">Phase ${phase.id} Milestone</div>
+    <div class="milestone-title">${phase.name}</div>
+    <div class="milestone-prog-track"><div class="milestone-prog-fill" style="width:${msPct}%"></div></div>
+    <div class="milestone-footer">
+      <div class="milestone-stat">${doneMilestones}/${ms.length} completed</div>
+      <div class="milestone-pct">${msPct}%</div>
+    </div>
+  </div>`;
+
+  let html = milestoneHTML;
+  for (const cat of Object.keys(CATEGORIES)) {
+    if (!grouped[cat]) continue;
+    const catInfo = CATEGORIES[cat];
+    const tasks = grouped[cat];
+    const doneCnt = tasks.filter(t => state.taskStatus[`${state.currentDay}_${t.idx}`]==='done').length;
+    html += `<div class="category-section">
+      <div class="category-header">
+        <div class="category-dot" style="background:${catInfo.color}"></div>
+        <div class="category-title">${catInfo.label}</div>
+        <div class="category-count">${doneCnt}/${tasks.length}</div>
+      </div>`;
+    for (const task of tasks) {
+      const key = `${state.currentDay}_${task.idx}`;
+      const status = state.taskStatus[key];
+      html += renderTaskCard(task, key, status, catInfo.color);
+    }
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function renderTaskCard(task, key, status, color) {
+  const isDone = status === 'done';
+  const isCross = status === 'cross';
+  return `<div class="task-card ${isDone?'done':''} ${isCross?'crossed':''}" 
+    style="--cat-color:${color}" id="card_${key}">
+    <div class="task-check-area">
+      <div class="check-btn ${isDone?'tick':isCross?'cross':''}" onclick="toggleTask('${key}','done',event)">
+        ${isDone?'✓':isCross?'✗':''}
+      </div>
+      <div class="cross-btn ${isCross?'active':''}" onclick="toggleTask('${key}','cross',event)" title="Mark as skipped">✗</div>
+    </div>
+    <div class="task-body">
+      <div class="task-title">${task.title}</div>
+      <div class="task-meta">
+        <span class="task-tag">${task.cat}</span>
+        <span class="task-xp">+${task.xp} XP</span>
+        <span class="task-time">⏱ ${task.time}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleTask(key, action, e) {
+  e.stopPropagation();
+  const prev = state.taskStatus[key];
+  const [dayNum, taskIdx] = key.split('_').map(Number);
+  const day = getDayData(dayNum);
+  const task = day.tasks[taskIdx];
+
+  if (action === 'done') {
+    if (prev === 'done') {
+      state.taskStatus[key] = null;
+      state.xp -= task.xp;
+      state.totalDone = Math.max(0, state.totalDone - 1);
+      if (task.cat === 'DSA' && task.title.toLowerCase().includes('leetcode')) {
+        state.leetcodeCount = Math.max(0, state.leetcodeCount - 1);
+      }
+    } else {
+      if (prev === 'cross') { /* just switching */ }
+      state.taskStatus[key] = 'done';
+      if (prev !== 'done') {
+        state.xp += task.xp;
+        state.totalDone++;
+        if (task.cat === 'DSA' && task.title.toLowerCase().includes('leetcode')) state.leetcodeCount++;
+        // Activity log
+        const today = getTodayStr();
+        state.activityLog[today] = (state.activityLog[today] || 0) + 1;
+        state.streak = Math.max(state.streak, 1);
+        state.lastActiveDate = today;
+        // Confetti on completion
+        checkDayComplete(dayNum);
+        showXPPop(task.xp, e);
+      }
+    }
+  } else if (action === 'cross') {
+    if (prev === 'cross') {
+      state.taskStatus[key] = null;
+    } else {
+      if (prev === 'done') {
+        state.xp -= task.xp;
+        state.totalDone = Math.max(0, state.totalDone - 1);
+      }
+      state.taskStatus[key] = 'cross';
+    }
+  }
+  saveState();
+  updateXPBar();
+  updateRing();
+
+  // Re-render just the card
+  const card = document.getElementById(`card_${key}`);
+  if (card) {
+    const status = state.taskStatus[key];
+    const cat = task.cat;
+    const color = CATEGORIES[cat]?.color || '#7c6af5';
+    card.outerHTML = renderTaskCard(task, key, status, color);
+  }
+  // update category count
+  renderTasks();
+}
+
+function checkDayComplete(dayNum) {
+  const day = getDayData(dayNum);
+  const allDone = day.tasks.every((_,i) => state.taskStatus[`${dayNum}_${i}`]==='done');
+  if (allDone) {
+    spawnConfetti();
+    showToast('🎉 Day Complete! You\'re a champion!');
+  }
+}
+
+function showXPPop(amount, e) {
+  const pop = document.createElement('div');
+  const rect = e.target.getBoundingClientRect();
+  pop.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top-10}px;color:var(--accent4);font-family:'Space Mono',monospace;font-weight:700;font-size:0.85rem;pointer-events:none;z-index:9999;animation:xpPop 0.8s ease-out forwards;`;
+  pop.textContent = `+${amount} XP`;
+  document.body.appendChild(pop);
+  const style = document.createElement('style');
+  style.textContent = `@keyframes xpPop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}`;
+  document.head.appendChild(style);
+  setTimeout(() => pop.remove(), 800);
+}
+
+function spawnConfetti() {
+  const colors = ['#7c6af5','#e85d75','#3ecf8e','#f0a500','#38bdf8'];
+  for (let i=0; i<30; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = `left:${Math.random()*100}vw;top:0;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*0.5}s;animation-duration:${0.8+Math.random()*0.8}s;transform:rotate(${Math.random()*360}deg);`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1500);
+  }
+}
+
+// ============================================================
+// MILESTONES SCREEN
+// ============================================================
+function renderMilestones() {
+  const container = document.getElementById('milestones-list');
+  let html = '';
+  const phaseMap = [
+    { key:'month1', phaseId:1, name:'Foundation Fix', duration:'Month 1' },
+    { key:'month2', phaseId:2, name:'Intermediate DSA', duration:'Month 2' },
+    { key:'month3', phaseId:3, name:'Interview Ready', duration:'Month 3' },
+    { key:'month4_6', phaseId:4, name:'Application + Stretch', duration:'Month 4-6' },
+  ];
+  for (const pm of phaseMap) {
+    const ms = PLAN.milestones[pm.key] || [];
+    const doneCnt = ms.filter((_,i) => state.milestones[`${pm.key}_${i}`]).length;
+    const pct = ms.length ? Math.round(doneCnt/ms.length*100) : 0;
+    html += `<div class="phase-block">
+      <div class="phase-header">
+        <div class="phase-num">${pm.phaseId}</div>
+        <div class="phase-info">
+          <div class="phase-name">${pm.name}</div>
+          <div class="phase-dur">${pm.duration}</div>
+        </div>
+        <div class="phase-pct">${pct}%</div>
+      </div>`;
+    ms.forEach((m, i) => {
+      const key = `${pm.key}_${i}`;
+      const done = state.milestones[key];
+      html += `<div class="milestone-item ${done?'done':''}" onclick="toggleMilestone('${key}')">
+        <div class="milestone-check ${done?'done':''}">${done?'✓':''}</div>
+        <div class="milestone-text">${m}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function toggleMilestone(key) {
+  state.milestones[key] = !state.milestones[key];
+  if (state.milestones[key]) {
+    state.xp += 50;
+    showToast('🎯 Milestone unlocked! +50 XP');
+    spawnConfetti();
+  }
+  saveState();
+  updateXPBar();
+  renderMilestones();
+}
+
+// ============================================================
+// STATS SCREEN
+// ============================================================
+function renderStats() {
+  document.getElementById('s-total').textContent = state.totalDone;
+  document.getElementById('s-streak').textContent = state.streak;
+  document.getElementById('s-xp').textContent = state.xp;
+  document.getElementById('s-lc').textContent = state.leetcodeCount;
+
+  // Heatmap — last 28 days
+  const grid = document.getElementById('heatmap-grid');
+  let hhtml = '';
+  for (let i=27; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const dStr = d.toISOString().slice(0,10);
+    const cnt = state.activityLog[dStr] || 0;
+    const cls = cnt===0?'':cnt<=2?'l1':cnt<=5?'l2':'l3';
+    hhtml += `<div class="heatmap-cell ${cls}" title="${dStr}: ${cnt} tasks"></div>`;
+  }
+  grid.innerHTML = hhtml;
+
+  // Category bars
+  const catCounts = {};
+  Object.keys(state.taskStatus).forEach(key => {
+    if (state.taskStatus[key] === 'done') {
+      const [dayNum, taskIdx] = key.split('_').map(Number);
+      const day = getDayData(dayNum);
+      if (day && day.tasks[taskIdx]) {
+        const cat = day.tasks[taskIdx].cat;
+        catCounts[cat] = (catCounts[cat] || 0) + 1;
+      }
+    }
+  });
+  const maxCat = Math.max(1, ...Object.values(catCounts));
+  const bars = document.getElementById('cat-bars');
+  let bhtml = '';
+  for (const cat of Object.keys(CATEGORIES)) {
+    const cnt = catCounts[cat] || 0;
+    const pct = Math.round(cnt/maxCat*100);
+    bhtml += `<div class="cat-bar-row">
+      <div class="cat-bar-label">${CATEGORIES[cat].label}</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%;background:${CATEGORIES[cat].color}"></div></div>
+      <div class="cat-bar-val">${cnt}</div>
+    </div>`;
+  }
+  bars.innerHTML = bhtml;
+}
+
+// ============================================================
+// SCREENS
+// ============================================================
+function showScreen(name) {
+  state.screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'milestones') renderMilestones();
+  if (name === 'stats') renderStats();
+}
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  const body = document.body;
+  body.dataset.theme = body.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('pt_theme', body.dataset.theme);
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ============================================================
+// PWA — Service Worker (inline via blob)
+// ============================================================
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  const swCode = `
+const CACHE = 'preptrack-v1';
+self.addEventListener('install', e => {
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(clients.claim());
+});
+self.addEventListener('fetch', e => {
+  // Cache-first for same-origin, network for CDN fonts
+  if (e.request.url.includes('fonts.googleapis') || e.request.url.includes('fonts.gstatic')) {
+    e.respondWith(
+      caches.open(CACHE).then(cache =>
+        cache.match(e.request).then(r => r || fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res; }))
+      )
+    );
+  } else if (e.request.method === 'GET' && e.request.url.startsWith(self.location.origin)) {
+    e.respondWith(
+      caches.open(CACHE).then(cache =>
+        cache.match(e.request).then(r => r || fetch(e.request).then(res => { if(res.ok) cache.put(e.request, res.clone()); return res; }).catch(() => r))
+      )
+    );
+  }
+});
+`;
+  const blob = new Blob([swCode], {type:'application/javascript'});
+  const url = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+// PWA Manifest
+function injectManifest() {
+  const manifest = {
+    name: 'PrepTrack — CSE Placement Tracker',
+    short_name: 'PrepTrack',
+    start_url: '.',
+    display: 'standalone',
+    background_color: '#0b0b14',
+    theme_color: '#0f0f1a',
+    icons: [{
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%237c6af5'/%3E%3Ctext y='.9em' font-size='70' x='10'%3E📋%3C/text%3E%3C/svg%3E",
+      sizes: '192x192', type: 'image/svg+xml'
+    }]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  // Theme
+  const savedTheme = localStorage.getItem('pt_theme') || 'dark';
+  document.body.dataset.theme = savedTheme;
+
+  await openDB();
+  await loadState();
+  checkStreak();
+  injectManifest();
+  registerSW();
+  renderHome();
+  showScreen(state.screen || 'home');
+
+  // Show install prompt
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    setTimeout(() => showToast('📲 Add to Home Screen for best experience!', 4000), 2000);
+    window.deferredPrompt = e;
+  });
+}
+
+init();
+</script>
+</body>
+</html>
